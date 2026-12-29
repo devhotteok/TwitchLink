@@ -371,6 +371,18 @@
     "en": "Some fields are empty.",
     "ko": "일부 필드가 비어있습니다."
   },
+  "#Waiting for selected category": {
+    "en": "Waiting for selected category",
+    "ko": "선택한 카테고리 대기 중"
+  },
+  "#Any category": {
+    "en": "Any category",
+    "ko": "모든 카테고리"
+  },
+  "#Scheduled category help": {
+    "en": "Enter the exact category name. Recording ends when the category changes and resumes in a new file when it matches again. Leave blank to record any category.",
+    "ko": "정확한 카테고리 이름을 입력하세요. 카테고리가 바뀌면 녹화를 종료하고 다시 일치하면 새 파일에 녹화합니다. 비워 두면 모든 카테고리를 녹화합니다."
+  },
   "#Channel ID is invalid.": {
     "en": "Channel ID is invalid.",
     "ko": "채널 아이디가 유효하지 않습니다."

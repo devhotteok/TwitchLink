@@ -40,6 +40,7 @@ class ScheduledDownloadPreview(QtWidgets.QWidget):
         self.scheduledDownload.channelDataUpdateStarted.connect(self._channelDataUpdateStarted)
         self.scheduledDownload.channelDataUpdateFinished.connect(self._channelDataUpdateFinished)
         self.scheduledDownload.channelDataUpdated.connect(self._showChannel)
+        self.scheduledDownload.channelDataUpdated.connect(self._showPubSubState)
         self.scheduledDownload.pubSubStateChanged.connect(self._showPubSubState)
         self.scheduledDownload.status.updated.connect(self._statusUpdated)
         self._statusUpdated()
@@ -148,7 +149,11 @@ class ScheduledDownloadPreview(QtWidgets.QWidget):
         if not self.scheduledDownload.isActive():
             self._showNetworkStatus(T("deactivated"))
         elif self.scheduledDownload.isSubscribed():
-            self._showNetworkStatus()
+            schedule = self.scheduledDownload
+            if schedule.isOnline() and not schedule.preset.matchesCategory(schedule.channel.stream.game):
+                self._showNetworkStatus(T("#Waiting for selected category"))
+            else:
+                self._showNetworkStatus()
         elif self.scheduledDownload.isConnecting():
             self._showNetworkStatus(T("connecting", ellipsis=True))
         else:
