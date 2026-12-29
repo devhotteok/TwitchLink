@@ -65,6 +65,16 @@ class FFmpeg(QtCore.QObject):
         self.logger.info("Closing subprocess write channel.")
         self._process.closeWriteChannel()
 
+    def finishPart(self, timeout: int) -> bool:
+        # Finishing an intermediate file must not complete the whole download.
+        # This runs on the downloader thread, before the next segment is written.
+        with QtCore.QSignalBlocker(self):
+            self.closeStream()
+            if not self._process.waitForFinished(timeout):
+                self.terminate()
+                return False
+            return not self.hasError() and self._process.exitCode() == 0
+
     def terminate(self) -> None:
         self.logger.warning("Terminating subprocess.")
         if not self._closeRequested:

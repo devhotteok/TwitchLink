@@ -72,6 +72,7 @@ class Settings(QtWidgets.QWidget):
         self._ui.speedSpinBox.valueChanged.connect(self.setDownloadSpeed)
         self.setDownloadSpeed(App.FileDownloadManager.getPoolSize())
         self._ui.resetButton.clicked.connect(self.resetSettings)
+        self._setupPartDuration()
         self.reloadBookmarkArea()
         App.GlobalDownloadManager.runningCountChangedSignal.connect(self.reload)
         self.reload()
@@ -154,6 +155,19 @@ class Settings(QtWidgets.QWidget):
         App.FileDownloadManager.setPoolSize(speed)
         self._ui.downloadSpeed.setValueSilent(speed)
         self._ui.speedSpinBox.setValueSilent(speed)
+
+    def _setupPartDuration(self) -> None:
+        duration = QtWidgets.QSpinBox(self._ui.downloadSettings)
+        duration.setRange(0, 1440)
+        duration.setSpecialValueText(T("#Do not split"))
+        duration.setValue(App.Preferences.download.getPartDurationMinutes())
+        duration.valueChanged.connect(App.Preferences.download.setPartDurationMinutes)
+        form = QtWidgets.QFormLayout()
+        form.addRow(T("#Recording part duration"), duration)
+        helpLabel = QtWidgets.QLabel(T("#Recording part duration help"), self._ui.downloadSettings)
+        helpLabel.setWordWrap(True)
+        form.addRow(helpLabel)
+        self._ui.downloadSettingsLayout.insertLayout(1, form)
 
     def resetSettings(self) -> None:
         if Utils.ask("warning", "#This will reset all settings.\nProceed?", parent=self):

@@ -1,4 +1,16 @@
 {
+  "#Do not split": {
+    "en": "Off",
+    "ko": "사용 안 함"
+  },
+  "#Recording part duration": {
+    "en": "Part length (minutes)",
+    "ko": "분할 길이(분)"
+  },
+  "#Recording part duration help": {
+    "en": "Split new streams, scheduled recordings and videos at segment boundaries. For 12 hours enter 720. The first file keeps its name, followed by .part002, .part003, etc.",
+    "ko": "새 라이브 방송, 예약 녹화 및 동영상을 세그먼트 경계에서 분할합니다. 12시간은 720을 입력하세요. 첫 파일은 원래 이름을 유지하고 다음 파일은 .part002, .part003 등으로 저장됩니다."
+  },
   "#Checking for updates": {
     "en": "Checking for updates",
     "ko": "업데이트 확인 중"

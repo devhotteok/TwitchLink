@@ -207,6 +207,7 @@ class Temp(Serializable):
 
 class Download(Serializable):
     def __init__(self):
+        self._partDurationMinutes = 0
         self._downloadSpeed = 20
 
     def __setup__(self):
@@ -216,6 +217,14 @@ class Download(Serializable):
     def __save__(self):
         self._downloadSpeed = App.FileDownloadManager.getPoolSize()
         return super().__save__()
+
+    def getPartDurationMinutes(self) -> int:
+        if type(self._partDurationMinutes) is int and 0 <= self._partDurationMinutes <= 1440:
+            return self._partDurationMinutes
+        return 0
+
+    def setPartDurationMinutes(self, minutes: int) -> None:
+        self._partDurationMinutes = minutes
 
 
 class ScheduledDownloads(Serializable):
