@@ -176,10 +176,10 @@ class ScheduledDownloadPreview(QtWidgets.QWidget):
         scheduledDownloadSettings.exec()
 
     def tryRemoveScheduledDownload(self) -> None:
+        message = T("#Remove the scheduled download for {channel}?\nThis also stops any download in progress for this schedule.", channel=self.scheduledDownload.preset.channel)
+        if not Utils.ask("warning", message, contentTranslate=False, parent=self):
+            return
         if self.scheduledDownload.isActive():
-            if self.scheduledDownload.status.isDownloading():
-                if not Utils.ask(*Messages.ASK.STOP_DOWNLOAD, parent=self):
-                    return
             self.scheduledDownload.setEnabled(False)
         self._widgetRemoveController.registerRemove()
         self.setEnabled(False)
