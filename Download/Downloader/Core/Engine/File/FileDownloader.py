@@ -80,7 +80,15 @@ class FileDownloader(QtCore.QObject):
         if self._retryScheduled:
             self.file.remove()
         elif self._error == None:
-            self._setFinished()
+            error = self._validateDownload()
+            if error is None:
+                self._setFinished()
+            else:
+                self.file.remove()
+                self._raiseException(error)
+
+    def _validateDownload(self) -> Exceptions.NetworkError | Exceptions.FileSystemError | None:
+        return None
 
     def _onNetworkError(self, error: QtNetwork.QNetworkReply.NetworkError) -> None:
         self._raiseException(Exceptions.NetworkError(self._reply))
