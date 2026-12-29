@@ -7,6 +7,7 @@ from Services.Utils.OSUtils import OSUtils
 from Services.Utils.SystemUtils import SystemUtils
 from Services.Logging.Logger import Logger
 from Download.History import DownloadOptionHistory
+from Download.Downloader.Core.Engine.Config import Config as DownloadEngineConfig
 
 from PyQt6 import QtCore
 
@@ -208,6 +209,15 @@ class Temp(Serializable):
 class Download(Serializable):
     def __init__(self):
         self._downloadSpeed = 20
+        self._segmentRetryLimit = DownloadEngineConfig.FILE_REQUEST_MAX_RETRY_COUNT
+
+    def getSegmentRetryLimit(self) -> int:
+        if type(self._segmentRetryLimit) != int or not -1 <= self._segmentRetryLimit <= DownloadEngineConfig.SEGMENT_RETRY_LIMIT_MAX:
+            return DownloadEngineConfig.FILE_REQUEST_MAX_RETRY_COUNT
+        return self._segmentRetryLimit
+
+    def setSegmentRetryLimit(self, limit: int) -> None:
+        self._segmentRetryLimit = limit
 
     def __setup__(self):
         App.FileDownloadManager.setPoolSize(self._downloadSpeed)

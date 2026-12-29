@@ -71,6 +71,7 @@ class Settings(QtWidgets.QWidget):
         self._ui.speedSpinBox.setRange(DownloadEngineConfig.FILE_DOWNLOAD_MANAGER_MIN_POOL_SIZE, DownloadEngineConfig.FILE_DOWNLOAD_MANAGER_MAX_POOL_SIZE)
         self._ui.speedSpinBox.valueChanged.connect(self.setDownloadSpeed)
         self.setDownloadSpeed(App.FileDownloadManager.getPoolSize())
+        self._setupSegmentRetries()
         self._ui.resetButton.clicked.connect(self.resetSettings)
         self.reloadBookmarkArea()
         App.GlobalDownloadManager.runningCountChangedSignal.connect(self.reload)
@@ -149,6 +150,19 @@ class Settings(QtWidgets.QWidget):
     def setTimezone(self, timezone: str) -> None:
         App.Preferences.localization.setTimezone(bytes(timezone, encoding="utf-8"))
         self.requestRestart()
+
+    def _setupSegmentRetries(self) -> None:
+        self._ui.segmentRetries = QtWidgets.QSpinBox(self._ui.downloadSpeedArea)
+        self._ui.segmentRetries.setRange(-1, DownloadEngineConfig.SEGMENT_RETRY_LIMIT_MAX)
+        self._ui.segmentRetries.setSpecialValueText(T("#Unlimited"))
+        self._ui.segmentRetries.setValue(App.Preferences.download.getSegmentRetryLimit())
+        self._ui.segmentRetries.valueChanged.connect(App.Preferences.download.setSegmentRetryLimit)
+        layout = QtWidgets.QFormLayout()
+        layout.addRow(T("#Segment retries"), self._ui.segmentRetries)
+        self._ui.downloadSpeedAreaLayout.addLayout(layout)
+        hint = QtWidgets.QLabel(T("#Segment retry limit help"), self._ui.downloadSpeedArea)
+        hint.setWordWrap(True)
+        self._ui.downloadSpeedAreaLayout.addWidget(hint)
 
     def setDownloadSpeed(self, speed: int) -> None:
         App.FileDownloadManager.setPoolSize(speed)

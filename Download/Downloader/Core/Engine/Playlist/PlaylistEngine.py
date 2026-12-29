@@ -110,8 +110,11 @@ class PlaylistEngine(BaseEngine):
 
     def _downloadSegments(self, segments: list[Segment]) -> None:
         segmentDownloaders = []
+        retryLimit = App.Preferences.download.getSegmentRetryLimit()
         for segment in segments:
             segmentDownloader = self._createSegmentDownloader(segment)
+            segmentDownloader.setRetryLimit(retryLimit)
+            segmentDownloader.retryScheduled.connect(self._segmentRetryScheduled)
             segmentDownloader.errorOccurred.connect(self._segmentDownloadFailed)
             segmentDownloader.finished.connect(self._segmentDownloadFinished)
             segmentDownloaders.append(segmentDownloader)
@@ -126,6 +129,9 @@ class PlaylistEngine(BaseEngine):
             priority=self.downloadInfo.getPriority(),
             parent=self
         )
+
+    def _segmentRetryScheduled(self, segmentDownloader: SegmentDownloader, attempt: int) -> None:
+        self.logger.warning(f"Segment retry scheduled: <Sequence: {segmentDownloader.segment.sequence} / Retry: {attempt}>")
 
     def _segmentDownloadFailed(self, segmentDownloader: SegmentDownloader) -> None:
         exception = segmentDownloader.getError()

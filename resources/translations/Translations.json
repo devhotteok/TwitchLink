@@ -3,6 +3,18 @@
     "en": "Checking for updates",
     "ko": "업데이트 확인 중"
   },
+  "#Segment retries": {
+    "en": "Segment retries",
+    "ko": "세그먼트 재시도 횟수"
+  },
+  "#Unlimited": {
+    "en": "Unlimited",
+    "ko": "무제한"
+  },
+  "#Segment retry limit help": {
+    "en": "Extra attempts after a network error for each new segment. Set to 0 for no retries. Unlimited retries can block merging until you cancel if a segment stays unavailable.",
+    "ko": "새 세그먼트마다 네트워크 오류 발생 시 추가로 재시도할 횟수입니다. 0으로 설정하면 재시도하지 않습니다. 무제한으로 설정하면 받을 수 없는 세그먼트 때문에 취소할 때까지 병합이 중단될 수 있습니다."
+  },
   "#Loading Data": {
     "en": "Loading Data",
     "ko": "데이터 불러오는 중"

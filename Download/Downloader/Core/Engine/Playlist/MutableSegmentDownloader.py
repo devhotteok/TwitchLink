@@ -1,4 +1,3 @@
-from ..Config import Config
 from ..File import FileDownloadManager
 
 from Core.GlobalExceptions import Exceptions
@@ -55,15 +54,11 @@ class MutableSegmentDownloader(FileDownloadManager.FileDownloader):
             self._request.setUrl(self.url)
             self._retryRequired.emit(self)
             self._retryTimerTimeout()
-        elif isinstance(exception, Exceptions.NetworkError) and self._retryCount < Config.FILE_REQUEST_MAX_RETRY_COUNT:
+        elif isinstance(exception, Exceptions.NetworkError) and self._canRetry():
             self._unmuted = False
             self._muted = False
-            self._retryCount += 1
-            self._retryScheduled = True
-            self._error = None
             self._request.setUrl(self._originalUrl)
-            self._retryRequired.emit(self)
-            self._retryTimer.start(self._retryCount * Config.FILE_REQUEST_RETRY_INTERVAL)
+            self._scheduleRetry()
         else:
             self.errorOccurred.emit(self)
             self._setFinished()
