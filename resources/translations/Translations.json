@@ -531,6 +531,14 @@
     "en": "Downloads the live replay continuously until the broadcast ends.\nThe download ends if there are no changes in the video for a certain amount of time.",
     "ko": "실시간 다시보기를 방송이 종료될 때까지 이어서 받아옵니다.\n일정 시간 동안 비디오의 변동 사항이 없으면 다운로드가 종료됩니다."
   },
+  "#Request H.264 for Twitch streams and videos": {
+    "en": "Request H.264 for Twitch streams and videos",
+    "ko": "트위치 생방송 및 동영상에 H.264 요청"
+  },
+  "#Limits new playlist requests to H.264. Some qualities may be unavailable. No conversion is performed.": {
+    "en": "Limits new playlist requests to H.264. Some qualities may be unavailable. No conversion is performed.",
+    "ko": "새 재생목록을 요청할 때 H.264만 지정합니다. 일부 화질이 제공되지 않을 수 있습니다. 영상은 변환하지 않습니다."
+  },
   "#This download will be prioritized. Downloads with this option take precedence over those without.": {
     "en": "This download will be prioritized. Downloads with this option take precedence over those without.",
     "ko": "이 다운로드를 우선적으로 처리합니다. 이 옵션이 선택된 다운로드들은 선택되지 않은 다운로드들보다 우선적으로 다운로드됩니다."

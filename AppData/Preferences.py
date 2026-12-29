@@ -105,6 +105,7 @@ class Advanced(Serializable):
     def __init__(self):
         self._themeMode = App.ThemeManager.getThemeMode().value
         self._searchExternalContent = True
+        self._requestH264 = False
 
     def __setup__(self):
         App.ThemeManager.setThemeMode(App.ThemeManager.Modes.fromString(self._themeMode))
@@ -119,6 +120,12 @@ class Advanced(Serializable):
 
     def isSearchExternalContentEnabled(self) -> bool:
         return self._searchExternalContent
+
+    def setH264Requested(self, enabled: bool) -> None:
+        self._requestH264 = enabled
+
+    def isH264Requested(self) -> bool:
+        return self._requestH264
 
 
 class Localization(Serializable):
