@@ -107,6 +107,26 @@
     "en": "Checking clip info",
     "ko": "클립 정보 확인 중"
   },
+  "#Download all clips": {
+    "en": "Download all clips",
+    "ko": "클립 일괄 다운로드"
+  },
+  "#Downloaded {count} clips. Skipped {skipped}.": {
+    "en": "Downloaded {count} clips. Skipped {skipped}.",
+    "ko": "클립 {count}개 다운로드 완료, {skipped}개 건너뜀."
+  },
+  "#Batch stopped after an error.": {
+    "en": "Batch stopped after an error.",
+    "ko": "오류가 발생하여 일괄 다운로드가 중지되었습니다."
+  },
+  "#A clip batch is already running.": {
+    "en": "A clip batch is already running.",
+    "ko": "이미 클립 일괄 다운로드가 진행 중입니다."
+  },
+  "#Download all clips for {channel} ({period}) across all pages? This may use a lot of disk space and data.": {
+    "en": "Download all clips for {channel} ({period}) across all pages? This may use a lot of disk space and data.",
+    "ko": "{channel} 채널의 모든 페이지에서 클립({period})을 다운로드할까요? 저장 공간과 데이터가 많이 사용될 수 있습니다."
+  },
   "#Clip not found.": {
     "en": "Clip not found.",
     "ko": "해당 클립을 찾을 수 없습니다."
