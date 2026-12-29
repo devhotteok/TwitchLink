@@ -102,6 +102,7 @@ class GetChannelVideos(TwitchGQLOperation):
                     createdAt
                   }
                   lengthSeconds
+                  broadcastType
                   createdAt
                   publishedAt
                   viewCount
@@ -206,6 +207,7 @@ class GetVideo(TwitchGQLOperation):
               createdAt
             }
             lengthSeconds
+            broadcastType
             createdAt
             publishedAt
             viewCount

@@ -18,6 +18,7 @@ class FileHistory:
 
     def __init__(self):
         super().__init__()
+        self._defaultDirectories = {}
         self.setDirectory(Config.DEFAULT_DIRECTORY)
         self.setFormat(self.getAvailableFormats()[0])
 
@@ -34,8 +35,24 @@ class FileHistory:
     def getDirectory(self) -> str:
         return self._directory
 
-    def getUpdatedDirectory(self) -> str:
-        for directory in [self.getDirectory(), Config.DEFAULT_DIRECTORY, Config.APPDATA_PATH]:
+    def setDefaultDirectory(self, directory: str, category: str = "") -> None:
+        if directory:
+            self._defaultDirectories[category] = directory
+        else:
+            self._defaultDirectories.pop(category, None)
+
+    def getDefaultDirectory(self, category: str = "") -> str:
+        return self._defaultDirectories.get(category, "")
+
+    def getUpdatedDirectory(self, category: str = "") -> str:
+        # A category override (e.g. highlights) takes precedence over the
+        # video default. A one-off save only changes the last used directory.
+        directories = [self.getDefaultDirectory(), self.getDirectory(), Config.DEFAULT_DIRECTORY, Config.APPDATA_PATH]
+        if category:
+            directories.insert(0, self.getDefaultDirectory(category))
+        for directory in directories:
+            if not directory:
+                continue
             try:
                 OSUtils.createDirectory(directory)
                 return directory
