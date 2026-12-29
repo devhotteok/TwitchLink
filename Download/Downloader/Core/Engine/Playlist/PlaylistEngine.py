@@ -1,6 +1,7 @@
 from ..Config import Config
 from ..BaseEngine import BaseEngine
 from .SegmentDownloader import SegmentDownloader
+from .RecordingParts import RecordingParts
 from ..FFmpeg.FFmpeg import FFmpeg
 
 from Core import App
@@ -29,6 +30,7 @@ class PlaylistEngine(BaseEngine):
         self._FFmpeg: FFmpeg | None = None
         self._segmentDownloaders: list[SegmentDownloader] = []
         self._lastInitializationSegment: Segment | None = None
+        self._parts = RecordingParts(App.Preferences.download.getPartDurationMinutes())
         self._refreshTimer = QtCore.QTimer(parent=self)
         self._refreshTimer.setSingleShot(True)
         self._refreshTimer.setInterval(Config.PLAYLIST_UPDATE_INTERVAL)
@@ -48,16 +50,21 @@ class PlaylistEngine(BaseEngine):
             self._finish()
 
     def _finish(self) -> None:
+        if self._parts.limit:
+            self._parts.unlock()
+            self.progress.byteSize = self._parts.completedBytes + self.file.size()
+            self.progress.totalByteSize = self.progress.byteSize
         if self._safeTempDirectory.getError() == None:
             self._safeTempDirectory.clear()
         super()._finish()
 
-    def _startFFmpegProcess(self) -> None:
+    def _startFFmpegProcess(self, firstPart: bool = True) -> None:
         self._FFmpeg = FFmpeg(self.logger, parent=self)
-        self._FFmpeg.started.connect(self._updatePlaylist)
+        if firstPart:
+            self._FFmpeg.started.connect(self._updatePlaylist)
         self._FFmpeg.finished.connect(self._FFmpegProcessFinished)
         self._FFmpeg.start(
-            outputTarget=self.downloadInfo.getAbsoluteFileName(),
+            outputTarget=self.file.fileName(),
             transcode=False
         )
 
@@ -143,7 +150,10 @@ class PlaylistEngine(BaseEngine):
             nextSegmentDownloader = self._segmentDownloaders.pop(0)
             if nextSegmentDownloader.getError() == None and not self.status.terminateState.isProcessing():
                 self._mergeSegment(nextSegmentDownloader)
-            nextSegmentDownloader.file.remove()
+            # Keep the initialization segment in the existing temporary directory
+            # so each new fragmented MP4 part can start with the same header.
+            if nextSegmentDownloader.file.fileName() != self._parts.initializationFile:
+                nextSegmentDownloader.file.remove()
             nextSegmentDownloader.setParent(None)
         self._checkDone()
 
@@ -157,32 +167,70 @@ class PlaylistEngine(BaseEngine):
                 else:
                     self._FFmpeg.closeStream()
 
-    def _mergeSegment(self, segmentDownloader: SegmentDownloader) -> None:
-        if segmentDownloader.file.open(QtCore.QIODevice.OpenModeFlag.ReadOnly):
-            while not segmentDownloader.file.atEnd():
+    def _startNextPart(self) -> bool:
+        if self._FFmpeg is not None:
+            previous = self._FFmpeg
+            self._FFmpeg = None
+            finished = previous.finishPart(Config.PIPE_TIMEOUT)
+            previous.deleteLater()
+            if not finished:
+                self._raiseException(previous.getError() or Exceptions.UnexpectedError("Unable to finalize part"))
+                return False
+        self.file.close()
+        try:
+            target = self._parts.nextFile(self.downloadInfo.getAbsoluteFileName(), self.file.size())
+        except Exception as error:
+            self._raiseException(Exceptions.UnexpectedError(error))
+            return False
+        self.file.setFileName(target)
+        if not self.file.open(QtCore.QIODevice.OpenModeFlag.WriteOnly):
+            self._raiseException(Exceptions.FileSystemError(self.file))
+            return False
+        self.logger.info(f"Starting recording part {self._parts.number}: {target}")
+        if self.downloadInfo.isRemuxEnabled():
+            self._startFFmpegProcess(firstPart=False)
+        return True
+
+    def _writeSegmentFile(self, source: QtCore.QFile) -> bool:
+        if not source.open(QtCore.QIODevice.OpenModeFlag.ReadOnly):
+            self._raiseException(Exceptions.FileSystemError(source))
+            return False
+        try:
+            while not source.atEnd():
+                data = source.read(Config.FILE_CHUNK_SIZE)
+                if not data:
+                    self._raiseException(Exceptions.FileSystemError(source))
+                    return False
                 if self.downloadInfo.isRemuxEnabled():
-                    if self._FFmpeg == None:
-                        self.logger.warning("Unable to find pipe target.")
-                        self._raiseException(Exceptions.UnexpectedError())
-                        break
-                    elif self._FFmpeg.write(segmentDownloader.file.read(Config.FILE_CHUNK_SIZE)) == -1 or not self._FFmpeg.waitForBytesWritten(Config.PIPE_TIMEOUT):
-                        self.logger.warning("Unable to write data to pipe.")
-                        self._raiseException(Exceptions.UnexpectedError())
-                        break
-                else:
-                    if self.file.write(segmentDownloader.file.read(Config.FILE_CHUNK_SIZE)) == -1:
-                        self.logger.warning("Unable to write data to file.")
-                        self.file.close()
-                        self._raiseException(Exceptions.FileSystemError(self.file))
-                        break
-            segmentDownloader.file.close()
-            self.progress.files += 1
-            self.progress.milliseconds += segmentDownloader.segment.totalMilliseconds
-            self.progress.byteSize = self.file.size()
-            self.progress.totalByteSize = self.progress.byteSize
-            self._syncProgress()
-        else:
-            self._raiseException(Exceptions.FileSystemError(segmentDownloader.file))
+                    if (self._FFmpeg is None or self._FFmpeg.write(data) != len(data)
+                            or not self._FFmpeg.waitForBytesWritten(Config.PIPE_TIMEOUT)):
+                        self._raiseException(Exceptions.UnexpectedError("Unable to write data to pipe"))
+                        return False
+                elif self.file.write(data) != len(data):
+                    self._raiseException(Exceptions.FileSystemError(self.file))
+                    return False
+            return True
+        finally:
+            source.close()
+
+    def _mergeSegment(self, segmentDownloader: SegmentDownloader) -> None:
+        segment = segmentDownloader.segment
+        if self._parts.shouldSplit(segment.totalMilliseconds):
+            if not self._startNextPart():
+                return
+            if self._parts.initializationFile and segment.mapInfo:
+                if not self._writeSegmentFile(QtCore.QFile(self._parts.initializationFile)):
+                    return
+        if not self._writeSegmentFile(segmentDownloader.file):
+            return
+        if self._parts.limit and segment.isInitializationSegment():
+            self._parts.initializationFile = segmentDownloader.file.fileName()
+        self._parts.duration += segment.totalMilliseconds
+        self.progress.files += 1
+        self.progress.milliseconds += segment.totalMilliseconds
+        self.progress.byteSize = self._parts.completedBytes + self.file.size()
+        self.progress.totalByteSize = self.progress.byteSize
+        self._syncProgress()
 
     def _raiseException(self, exception: Exceptions.AbortRequested | Exceptions.FileSystemError | Exceptions.NetworkError | Exceptions.ProcessError | Exceptions.UnexpectedError) -> None:
         super()._raiseException(exception)
