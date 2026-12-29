@@ -1,5 +1,6 @@
 from Core.Ui import *
 from Download.Downloader.Core.Engine.Config import Config as DownloadEngineConfig
+from Download.History.DownloadOptionHistory import ClipHistory, StreamHistory, VideoHistory
 from Ui.Components.Widgets.FileNameTemplateInfo import FileNameTemplateInfo
 
 
@@ -66,6 +67,7 @@ class Settings(QtWidgets.QWidget):
         self._ui.timezone.setCurrentText(App.Preferences.localization.getTimezone().name())
         self._ui.timezone.currentTextChanged.connect(self.setTimezone)
         self._ui.timezoneInfoIcon = Utils.setSvgIcon(self._ui.timezoneInfoIcon, Icons.ALERT_RED)
+        self._setupDefaultFolders()
         self._ui.downloadSpeed.setRange(DownloadEngineConfig.FILE_DOWNLOAD_MANAGER_MIN_POOL_SIZE, DownloadEngineConfig.FILE_DOWNLOAD_MANAGER_MAX_POOL_SIZE)
         self._ui.downloadSpeed.valueChanged.connect(self.setDownloadSpeed)
         self._ui.speedSpinBox.setRange(DownloadEngineConfig.FILE_DOWNLOAD_MANAGER_MIN_POOL_SIZE, DownloadEngineConfig.FILE_DOWNLOAD_MANAGER_MAX_POOL_SIZE)
@@ -145,6 +147,46 @@ class Settings(QtWidgets.QWidget):
     def updateLanguage(self) -> None:
         App.Translator.setTranslationPack(self._ui.language.currentData())
         self.requestRestart()
+
+    def _setupDefaultFolders(self) -> None:
+        group = QtWidgets.QGroupBox(T("#Default download folders"), self)
+        layout = QtWidgets.QGridLayout(group)
+        layout.setColumnStretch(1, 1)
+        self._addFolderRow(layout, "stream", StreamHistory)
+        self._addFolderRow(layout, "video", VideoHistory)
+        self._addFolderRow(layout, "highlights", VideoHistory, "HIGHLIGHT")
+        self._addFolderRow(layout, "clip", ClipHistory)
+        target = self._ui.downloadSettingsLayout
+        target.insertWidget(target.count() - 1, group)
+
+    def _addFolderRow(self, layout: QtWidgets.QGridLayout, label: str, historyType: type, category: str = "") -> None:
+        history = App.Preferences.temp.getDownloadOptionHistory(historyType)
+        field = QtWidgets.QLineEdit(self)
+        field.setReadOnly(True)
+        field.setPlaceholderText(T("#Use video folder" if category else "#Use last folder"))
+        browse = QtWidgets.QPushButton(T("select-folder"), self)
+        clear = QtWidgets.QPushButton(T("#Clear"), self)
+
+        def update(directory: str) -> None:
+            history.setDefaultDirectory(directory, category)
+            field.setText(directory)
+            field.setToolTip(directory)
+            clear.setEnabled(bool(directory))
+
+        def choose() -> None:
+            current = history.getDefaultDirectory(category) or history.getDefaultDirectory() or history.getDirectory()
+            directory = Utils.askDirectory(current, parent=self)
+            if directory:
+                update(directory)
+
+        update(history.getDefaultDirectory(category))
+        browse.clicked.connect(choose)
+        clear.clicked.connect(lambda: update(""))
+        row = layout.rowCount() if layout.count() else 0
+        layout.addWidget(QtWidgets.QLabel(T(label), self), row, 0)
+        layout.addWidget(field, row, 1)
+        layout.addWidget(browse, row, 2)
+        layout.addWidget(clear, row, 3)
 
     def setTimezone(self, timezone: str) -> None:
         App.Preferences.localization.setTimezone(bytes(timezone, encoding="utf-8"))

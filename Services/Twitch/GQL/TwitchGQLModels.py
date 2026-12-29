@@ -100,6 +100,7 @@ class Stream(TwitchGQLObject):
 class Video(TwitchGQLObject):
     def __init__(self, data: dict):
         self.id: str = data.get("id", "")
+        self.broadcastType: str = data.get("broadcastType") or ""
         self.title: str = DataUtils.cleanString(data.get("title") or "")
         self.game: Game = Game(data.get("game") or {})
         self.previewThumbnailURL: str = data.get("previewThumbnailURL") or ""

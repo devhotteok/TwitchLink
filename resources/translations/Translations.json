@@ -423,6 +423,22 @@
     "en": "A file with the same name already exists.\nOverwrite?",
     "ko": "동일한 이름의 파일이 이미 존재합니다.\n덮어쓰시겠습니까?"
   },
+  "#Default download folders": {
+    "en": "Default download folders",
+    "ko": "기본 다운로드 폴더"
+  },
+  "#Use video folder": {
+    "en": "Use video folder",
+    "ko": "동영상 폴더 사용"
+  },
+  "#Use last folder": {
+    "en": "Use last folder",
+    "ko": "마지막으로 사용한 폴더"
+  },
+  "#Clear": {
+    "en": "Clear",
+    "ko": "지우기"
+  },
   "#The target directory or filename is unavailable.": {
     "en": "The target directory or filename is unavailable.",
     "ko": "대상 디렉토리 또는 파일명을 사용할 수 없습니다."

@@ -53,7 +53,8 @@ class DownloadInfo(Serializable):
             self.remux = self.optionHistory.isRemuxEnabled()
         elif self.type.isClip():
             self.prioritize = False
-        self.directory = self.optionHistory.getUpdatedDirectory()
+        category = content.broadcastType if isinstance(content, Video) else ""
+        self.directory = self.optionHistory.getUpdatedDirectory(category)
         self.selectedResolutionIndex = 0
         self.fileName = self.generateFileName()
         self.fileFormat = self.getAvailableFormat()
