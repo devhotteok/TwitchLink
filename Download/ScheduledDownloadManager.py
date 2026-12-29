@@ -106,6 +106,7 @@ class ScheduledDownload(QtCore.QObject):
         self._autoUpdateTimer.setInterval(Config.CHANNEL_AUTO_UPDATE_INTERVAL)
         self._autoUpdateTimer.timeout.connect(self.updateChannelData)
         self.downloader: StreamDownloader | None = None
+        self._finishingForCategory = False
         self.status = ScheduledDownloadStatus(parent=self)
         self.updateChannelData()
 
@@ -175,13 +176,15 @@ class ScheduledDownload(QtCore.QObject):
             self.pubSubStateChanged.emit()
 
     def _syncAutoUpdate(self) -> None:
-        if self.isActive() and self.isChannelRetrieved() and self.isOffline():
+        if self.isActive() and self.isChannelRetrieved() and (self.isOffline() or self.preset.categoryFilter):
             self._autoUpdateTimer.start()
         else:
             self._autoUpdateTimer.stop()
 
     def canStartDownload(self) -> bool:
-        return self.isActive() and self.isChannelRetrieved() and self.isOnline() and not self.status.isGeneratingPlayback() and not self.status.isDownloading()
+        return (self.isActive() and self.isChannelRetrieved() and self.isOnline()
+                and self.preset.matchesCategory(self.channel.stream.game)
+                and not self.status.isGeneratingPlayback() and not self.status.isDownloading())
 
     def isUpdatingChannelData(self) -> bool:
         return self._updatingChannelData
@@ -203,6 +206,7 @@ class ScheduledDownload(QtCore.QObject):
             if isFirst:
                 self._syncEnabledState()
             else:
+                self._syncAutoUpdate()
                 self.startDownloadIfOnline()
         self._updatingChannelData = False
         self.channelDataUpdateFinished.emit()
@@ -239,6 +243,10 @@ class ScheduledDownload(QtCore.QObject):
         topic, data = event.topic, event.data
         if topic.eventType == EventTypes.VideoPlaybackById:
             if data["type"] == "stream-up":
+                if self.preset.categoryFilter:
+                    # The previous broadcast's category may be stale.
+                    self.updateChannelData()
+                    return
                 self.setOnline()
                 self.channel.stream.createdAt = QtCore.QDateTime.fromSecsSinceEpoch(data["server_time"], QtCore.Qt.TimeSpec.UTC)
             elif data["type"] == "stream-down":
@@ -270,7 +278,11 @@ class ScheduledDownload(QtCore.QObject):
         self.startDownloadIfOnline()
 
     def startDownloadIfOnline(self) -> None:
-        if self.canStartDownload():
+        if (self.isActive() and self.isDownloading() and self.isOnline()
+                and not self._finishingForCategory and not self.preset.matchesCategory(self.channel.stream.game)):
+            self._finishingForCategory = True
+            self.downloader.finishCurrentPlaylist()
+        elif self.canStartDownload():
             self.generateStreamPlayback()
 
     def generateStreamPlayback(self) -> None:
@@ -284,7 +296,7 @@ class ScheduledDownload(QtCore.QObject):
 
     def _processStreamPlaybackResult(self, generator: TwitchPlaybackGenerator.TwitchStreamPlaybackGenerator) -> None:
         if generator.getError() == None:
-            if self.isActive() and self.isOnline():
+            if self.isActive() and self.isOnline() and self.preset.matchesCategory(self.channel.stream.game):
                 streamPlayback = generator.getData()
                 try:
                     self.createDownloader(streamPlayback)
@@ -319,8 +331,11 @@ class ScheduledDownload(QtCore.QObject):
 
     def downloadResultHandler(self, downloader: StreamDownloader) -> None:
         error = downloader.status.getError()
+        categoryChanged = self._finishingForCategory
+        self._finishingForCategory = False
         if error == None:
-            self.setOffline()
+            if not categoryChanged:
+                self.setOffline()
             self.status.setNone()
         elif self.isActive():
             self.status.setDownloaderError(error)
@@ -329,7 +344,8 @@ class ScheduledDownload(QtCore.QObject):
         downloader.deleteLater()
         self.downloader = None
         self.downloaderDestroyed.emit(self, downloader)
-        if isinstance(error, Exceptions.NetworkError):
+        if isinstance(error, Exceptions.NetworkError) or (categoryChanged and error is None):
+            # The desired category may have returned while the file was closing.
             self.startDownloadIfOnline()
 
     def isDownloading(self) -> bool:

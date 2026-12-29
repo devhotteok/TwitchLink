@@ -22,6 +22,7 @@ class ScheduledDownloadSettings(QtWidgets.QDialog, WindowGeometryManager):
         self._ui.channelEdit.setText(self.virtualPreset.channel)
         self._ui.channelEdit.setEnabled(not self.isEditMode)
         self._ui.channelEdit.textChanged.connect(self.channelChanged)
+        self._setupCategoryFilter()
         self.reloadDirectory()
         self._ui.searchDirectory.clicked.connect(self.askDirectory)
         self.filenameTemplateInfoWindow = FileNameTemplateInfo(FileNameTemplateInfo.TYPE.STREAM, parent=self)
@@ -57,6 +58,12 @@ class ScheduledDownloadSettings(QtWidgets.QDialog, WindowGeometryManager):
         Utils.setIconViewer(self._ui.encoderInfo, Icons.HELP)
         self._ui.nextDownloadLabel.setVisible(self.isEditMode)
         self.updateFilenamePreview()
+
+    def _setupCategoryFilter(self) -> None:
+        self._ui.categoryFilter = QtWidgets.QLineEdit(self.virtualPreset.categoryFilter, self)
+        self._ui.categoryFilter.setPlaceholderText(T("#Any category"))
+        self._ui.categoryFilter.setToolTip(T("#Scheduled category help"))
+        self._ui.fileOptionsAreaLayout.addRow(T("category"), self._ui.categoryFilter)
 
     def channelChanged(self, text: str) -> None:
         channel = text.lower()
@@ -145,6 +152,7 @@ class ScheduledDownloadSettings(QtWidgets.QDialog, WindowGeometryManager):
 
     def savePreset(self) -> None:
         self.scheduledDownloadPreset.channel = self.virtualPreset.channel
+        self.scheduledDownloadPreset.categoryFilter = self._ui.categoryFilter.text().strip()
         self.scheduledDownloadPreset.directory = self.virtualPreset.directory
         self.scheduledDownloadPreset.filenameTemplate = self.virtualPreset.filenameTemplate
         self.scheduledDownloadPreset.fileFormat = self.virtualPreset.fileFormat

@@ -69,6 +69,7 @@ class ScheduledDownloadPreset(Serializable):
 
     def __init__(self):
         self.channel = ""
+        self.categoryFilter = ""
         self.filenameTemplate = self.optionHistory.getFilenameTemplate()
         self.directory = self.optionHistory.getUpdatedDirectory()
         self.preferredQualityIndex = 0
@@ -91,6 +92,14 @@ class ScheduledDownloadPreset(Serializable):
 
     def setChannel(self, channel: str) -> None:
         self.channel = channel
+
+    def matchesCategory(self, game) -> bool:
+        category = self.categoryFilter.strip().casefold()
+        if not category:
+            return True
+        if game is None:
+            return False
+        return any((name or "").strip().casefold() == category for name in (game.name, game.displayName))
 
     def setDirectory(self, directory: str) -> None:
         self.directory = directory
