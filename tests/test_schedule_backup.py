@@ -65,6 +65,19 @@ class ScheduleBackupTest(unittest.TestCase):
         self.assertEqual([p.directory for p in ScheduledDownloadBackup.loads(data, [], Preset)],
                          [first.directory, second.directory])
 
+    def test_optional_category_filter_must_not_be_silently_dropped(self):
+        class FilteredPreset(Preset):
+            categoryFilter = ""
+
+        preset = FilteredPreset()
+        preset.categoryFilter = "Music"
+        data = ScheduledDownloadBackup.dumps([preset])
+        self.assertEqual(ScheduledDownloadBackup.loads(data, [], FilteredPreset)[0].categoryFilter, "Music")
+        with self.assertRaises(ValueError):
+            ScheduledDownloadBackup.loads(data, [], Preset)
+        legacy = ScheduledDownloadBackup.dumps([Preset()])
+        self.assertEqual(ScheduledDownloadBackup.loads(legacy, [], FilteredPreset)[0].categoryFilter, "")
+
     def test_validate_all_rows_even_if_channel_already_exists(self):
         for key, value in [("channel", "not a channel"), ("directory", ""), ("filenameTemplate", None),
                            ("preferredQualityIndex", -1), ("preferredQualityIndex", True),

@@ -25,7 +25,12 @@ class ScheduledDownloadBackup:
 
     @classmethod
     def dumps(cls, presets: list["ScheduledDownloadPreset"]) -> str:
-        rows = [{key: getattr(preset, key) for key in cls.FIELDS} for preset in presets]
+        rows = []
+        for preset in presets:
+            row = {key: getattr(preset, key) for key in cls.FIELDS}
+            if getattr(preset, "categoryFilter", ""):
+                row["categoryFilter"] = preset.categoryFilter
+            rows.append(row)
         return json.dumps({"version": 1, "schedules": rows}, ensure_ascii=False, indent=2)
 
     @classmethod
@@ -42,9 +47,16 @@ class ScheduledDownloadBackup:
         seen = set()
         pending = []
         for row in backup["schedules"]:
-            if not isinstance(row, dict) or row.keys() != cls.FIELDS.keys():
+            if not isinstance(row, dict):
+                raise ValueError("Invalid schedule")
+            preset = presetType()
+            fields = cls.FIELDS
+            # A filtered schedule must never silently become an unrestricted one.
+            if "categoryFilter" in row and hasattr(preset, "categoryFilter"):
+                fields = {**fields, "categoryFilter": str}
+            if row.keys() != fields.keys():
                 raise ValueError("Invalid schedule fields")
-            for key, fieldType in cls.FIELDS.items():
+            for key, fieldType in fields.items():
                 if type(row[key]) is not fieldType:
                     raise ValueError(f"Invalid type for {key}")
                 if fieldType is str:
@@ -53,19 +65,18 @@ class ScheduledDownloadBackup:
                     row[key].encode("utf-8")  # Reject unpaired surrogates before passing text to Qt.
             if not re.fullmatch(SearchConfig.CHANNEL_ID_REGEX, row["channel"]):
                 raise ValueError("Invalid channel")
-            preset = presetType()
             if not 0 <= row["preferredQualityIndex"] < len(preset.getQualityList()):
                 raise ValueError("Invalid quality")
             if not 0 <= row["preferredFrameRateIndex"] < len(preset.getFrameRateList()):
                 raise ValueError("Invalid frame rate")
-            for key in cls.FIELDS:
+            for key in fields:
                 setattr(preset, key, row[key])
             if preset.fileFormat not in preset.getAvailableFormats():
                 raise ValueError("Unsupported file format for this quality")
 
             # Preserve distinct presets for a new channel, but never overwrite an
             # existing channel or import the exact same schedule twice.
-            signature = tuple(row[key] for key in cls.FIELDS)
+            signature = tuple(row[key] for key in fields)
             if preset.channel.casefold() not in channels and signature not in seen:
                 pending.append(preset)
                 seen.add(signature)
