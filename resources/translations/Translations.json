@@ -463,6 +463,10 @@
     "en": "This disables all scheduled downloads and disconnects from the channel.\nProceed?",
     "ko": "모든 예약 다운로드가 비활성화되며 채널과의 연결이 끊어집니다.\n진행하시겠습니까?"
   },
+  "#Remove the scheduled download for {channel}?\nThis also stops any download in progress for this schedule.": {
+    "en": "Remove the scheduled download for {channel}?\nThis also stops any download in progress for this schedule.",
+    "ko": "{channel} 채널의 예약 다운로드를 삭제하시겠습니까?\n이 예약으로 진행 중인 다운로드도 중지됩니다."
+  },
   "#Are you sure you want to stop the download?": {
     "en": "Are you sure you want to stop the download?",
     "ko": "다운로드를 중지하시겠습니까?"
