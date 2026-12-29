@@ -13,6 +13,7 @@ class Settings(QtWidgets.QWidget):
         self._ui.openProgressWindow.toggled.connect(App.Preferences.general.setOpenProgressWindowEnabled)
         self._ui.notify.setChecked(App.Preferences.general.isNotifyEnabled())
         self._ui.notify.toggled.connect(App.Preferences.general.setNotifyEnabled)
+        self._setupPreventSleep()
         self._ui.windowClose.setCurrentIndex(1 if App.Preferences.general.isSystemTrayEnabled() else 0)
         self._ui.windowClose.currentIndexChanged.connect(self.windowCloseChanged)
         if not Utils.isMinimizeToSystemTraySupported():
@@ -92,6 +93,13 @@ class Settings(QtWidgets.QWidget):
             self._ui.timezoneArea.setEnabled(True)
             self._ui.resetArea.setEnabled(True)
             self._ui.restrictedLabel.hide()
+
+    def _setupPreventSleep(self) -> None:
+        checkbox = QtWidgets.QCheckBox(T("#Prevent sleep while downloading"), self)
+        checkbox.setChecked(App.Preferences.general.isPreventSleepEnabled())
+        checkbox.toggled.connect(App.Preferences.general.setPreventSleepEnabled)
+        checkbox.toggled.connect(App.GlobalDownloadManager.updateSleepInhibition)
+        self._ui.generalAreaLayout.insertWidget(self._ui.generalAreaLayout.indexOf(self._ui.notify) + 1, checkbox)
 
     def windowCloseChanged(self, index: int) -> None:
         App.Preferences.general.setSystemTrayEnabled(False if index == 0 else True)

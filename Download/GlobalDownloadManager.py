@@ -7,6 +7,7 @@ from Download.Downloader.Core.StreamDownloader import StreamDownloader
 from Download.Downloader.Core.VideoDownloader import VideoDownloader
 from Download.Downloader.Core.ClipDownloader import ClipDownloader
 from Download.ScheduledDownloadManager import ScheduledDownload
+from Services.DownloadSleepInhibitor import DownloadSleepInhibitor
 
 from PyQt6 import QtCore
 
@@ -26,6 +27,12 @@ class GlobalDownloadManager(QtCore.QObject):
         App.ScheduledDownloadManager.downloaderCreatedSignal.connect(self._scheduledDownloaderCreated)
         App.ScheduledDownloadManager.downloaderDestroyedSignal.connect(self._scheduledDownloaderDestroyed)
         App.ContentManager.restrictionsUpdated.connect(self.restrictionsUpdated)
+        self._sleepInhibitor = DownloadSleepInhibitor(App.Instance.logger)
+        self.runningCountChangedSignal.connect(self.updateSleepInhibition)
+        App.Instance.aboutToQuit.connect(self._sleepInhibitor.release)
+
+    def updateSleepInhibition(self) -> None:
+        self._sleepInhibitor.setActive(self.isDownloaderRunning() and App.Preferences.general.isPreventSleepEnabled())
 
     def setDownloaderCreationEnabled(self, enabled: bool) -> None:
         TwitchDownloader.setCreationEnabled(enabled)

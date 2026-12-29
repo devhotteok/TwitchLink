@@ -147,6 +147,10 @@
     "en": "'displayname' if {nameType} Displayname is English, otherwise 'displayname(username)'",
     "ko": "{nameType} 사용자 닉네임이 영어라면 '닉네임', 그렇지 않으면 '닉네임(아이디)'"
   },
+  "#Prevent sleep while downloading": {
+    "en": "Prevent idle sleep while downloading",
+    "ko": "다운로드 중 자동 절전 모드 방지"
+  },
   "#This will reset all settings.\nProceed?": {
     "en": "This will reset all settings.\nProceed?",
     "ko": "모든 데이터가 초기화됩니다.\n진행하시겠습니까?"

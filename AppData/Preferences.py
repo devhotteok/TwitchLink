@@ -48,6 +48,7 @@ class General(Serializable):
     def __init__(self):
         self._openProgressWindow = True
         self._notify = True
+        self._preventSleep = False
         self._useSystemTray = False
         self._bookmarks = []
 
@@ -56,6 +57,12 @@ class General(Serializable):
 
     def setNotifyEnabled(self, enabled: bool) -> None:
         self._notify = enabled
+
+    def setPreventSleepEnabled(self, enabled: bool) -> None:
+        self._preventSleep = enabled
+
+    def isPreventSleepEnabled(self) -> bool:
+        return self._preventSleep
 
     def setSystemTrayEnabled(self, enabled: bool) -> None:
         self._useSystemTray = enabled
