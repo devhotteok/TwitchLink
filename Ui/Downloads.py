@@ -1,6 +1,7 @@
 from Core.Ui import *
 from Services.PartnerContent.PartnerContentInFeedWidgetListViewer import PartnerContentInFeedWidgetListViewer
 from Download.Downloader.Core.BaseDownloader import BaseDownloader
+from Download.Downloader.Core.VideoDownloader import VideoDownloader
 
 import uuid
 
@@ -27,6 +28,14 @@ class Downloads(QtWidgets.QWidget):
         Utils.setIconViewer(self._ui.downloadHistoryButton, Icons.HISTORY)
         self._ui.scheduledShutdownInfo.clicked.connect(self.showScheduledShutdownInfo)
         Utils.setIconViewer(self._ui.scheduledShutdownInfo, Icons.HELP)
+        self._pauseAll = QtWidgets.QPushButton(T("#Pause all"), self)
+        self._resumeAll = QtWidgets.QPushButton(T("#Resume all"), self)
+        for index, button in enumerate((self._pauseAll, self._resumeAll), start=1):
+            self._ui.controlAreaLayout.insertWidget(index, button)
+            button.setToolTip(T("#Applies to all video downloads, including hidden results. Streams and clips cannot be paused."))
+        self._pauseAll.clicked.connect(self.pauseAll)
+        self._resumeAll.clicked.connect(self.resumeAll)
+        self._updatePauseControls()
 
     def _setupThemeStyle(self) -> None:
         self._ui.stackedWidget.setStyleSheet(f"#stackedWidget {{background-color: {App.Instance.palette().color(QtGui.QPalette.ColorGroup.Normal, QtGui.QPalette.ColorRole.Base).name()};}}")
@@ -43,10 +52,37 @@ class Downloads(QtWidgets.QWidget):
         self.showStats()
 
     def downloadStarted(self, downloaderId: uuid.UUID) -> None:
+        downloader = App.DownloadManager.get(downloaderId)
+        if isinstance(downloader, VideoDownloader):
+            downloader.status.updated.connect(self._updatePauseControls)
+            self._updatePauseControls()
         self.processPreview(downloaderId)
 
     def downloadCompleted(self, downloaderId: uuid.UUID) -> None:
+        self._updatePauseControls()
         self.processPreview(downloaderId)
+
+    def _eligibleVideos(self, paused: bool):
+        for downloader in App.DownloadManager.getRunningDownloaders():
+            if not isinstance(downloader, VideoDownloader) or not downloader.isRunning():
+                continue
+            status = downloader.status
+            if not status.isDownloading() or not status.terminateState.isFalse():
+                continue
+            if not status.pauseState.isInProgress() and status.pauseState.isTrue() == paused:
+                yield downloader
+
+    def _updatePauseControls(self) -> None:
+        self._pauseAll.setEnabled(any(self._eligibleVideos(paused=False)))
+        self._resumeAll.setEnabled(any(self._eligibleVideos(paused=True)))
+
+    def pauseAll(self) -> None:
+        for downloader in self._eligibleVideos(paused=False):
+            downloader.pause()
+
+    def resumeAll(self) -> None:
+        for downloader in self._eligibleVideos(paused=True):
+            downloader.resume()
 
     def processPreview(self, downloaderId: uuid.UUID) -> None:
         self.setPreviewHidden(downloaderId, not self.filterPreview(downloaderId))

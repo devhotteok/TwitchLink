@@ -131,6 +131,18 @@
     "en": "Your downloads will be displayed here.",
     "ko": "다운로드한 콘텐츠가 이곳에 표시됩니다."
   },
+  "#Pause all": {
+    "en": "Pause all",
+    "ko": "모두 일시정지"
+  },
+  "#Resume all": {
+    "en": "Resume all",
+    "ko": "모두 재개"
+  },
+  "#Applies to all video downloads, including hidden results. Streams and clips cannot be paused.": {
+    "en": "Applies to all video downloads, including hidden results. Streams and clips cannot be paused.",
+    "ko": "필터로 숨겨진 동영상을 포함한 모든 동영상 다운로드에 적용됩니다. 생방송과 클립은 일시정지할 수 없습니다."
+  },
   "#There are no matches for this filter.": {
     "en": "There are no matches for this filter.",
     "ko": "필터 조건에 일치하는 결과가 없습니다."
