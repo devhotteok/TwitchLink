@@ -3,6 +3,8 @@ from Services.Messages import Messages
 from Services.PartnerContent.PartnerContentInFeedWidgetListViewer import PartnerContentInFeedWidgetListViewer
 from Services.Twitch.GQL import TwitchGQLAPI
 from Services.Twitch.GQL import TwitchGQLModels
+from Download.History.DownloadOptionHistory import ClipHistory
+from Ui.Components.Widgets.ClipBatchDialog import ClipBatchDialog
 
 
 class SearchResult(QtWidgets.QWidget):
@@ -43,6 +45,9 @@ class SearchResult(QtWidgets.QWidget):
         self._ui.verifiedIcon = Utils.setSvgIcon(self._ui.verifiedIcon, Icons.VERIFIED)
         self._ui.infoIcon = Utils.setSvgIcon(self._ui.infoIcon, Icons.INFO)
         self._ui.loadingIcon = Utils.setSvgIcon(self._ui.loadingIcon, Icons.INFO)
+        self._downloadClips = QtWidgets.QPushButton(T("#Download all clips"), self)
+        self._downloadClips.clicked.connect(self._downloadAllClips)
+        self._ui.controlAreaLayout.addWidget(self._downloadClips)
         self._ui.videoArea.setStyleSheet("#videoArea {background-color: transparent;}")
         self._ui.videoArea.verticalScrollBar().valueChanged.connect(self.searchMoreVideos)
         self._widgetListViewer = PartnerContentInFeedWidgetListViewer(self._ui.videoArea, responsive=False, parent=self)
@@ -65,6 +70,9 @@ class SearchResult(QtWidgets.QWidget):
             self._ui.refreshVideoListButton.setEnabled(True)
             self._ui.statusLabel.setText(T("#A temporary error has occurred.\nPlease try again later." if showErrorMessage else "no-results-found"))
             self._ui.loadingInfoArea.hide()
+        clips = type(self.data) == TwitchGQLModels.Channel and self.SEARCH_TYPES[self._ui.searchType.currentIndex()][0] == "clips"
+        self._downloadClips.setVisible(clips)
+        self._downloadClips.setEnabled(not loading and self._widgetListViewer.count() > 0)
         if self._widgetListViewer.count() == 0:
             self._ui.stackedWidget.setCurrentIndex(0)
         else:
@@ -159,6 +167,23 @@ class SearchResult(QtWidgets.QWidget):
 
     def openInWebBrowser(self) -> None:
         Utils.openUrl(self.channel.profileURL)
+
+    def _downloadAllClips(self) -> None:
+        batch = App.DownloadManager.clipBatch
+        if batch.isRunning():
+            Utils.info("information", "#A clip batch is already running.", parent=self)
+            return
+        label, clipFilter = self.FILTER_LIST[self._ui.sortOrFilter.currentIndex()]
+        directory = App.Preferences.temp.getDownloadOptionHistory(ClipHistory).getUpdatedDirectory()
+        question = T(
+            "#Download all clips for {channel} ({period}) across all pages? This may use a lot of disk space and data.",
+            channel=self.channel.login, period=T(label)
+        )
+        if not Utils.ask("warning", f"{question}\n\n{directory}", contentTranslate=False, parent=self):
+            return
+        dialog = ClipBatchDialog(batch, parent=self.window())
+        batch.start(self.channel.login, clipFilter, directory)
+        dialog.show()
 
     def loadSortOrFilter(self, index: int) -> None:
         self._ui.sortOrFilter.clear()

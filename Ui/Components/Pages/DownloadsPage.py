@@ -63,7 +63,7 @@ class DownloadsPage(TabManager):
 
     def downloaderCreated(self, downloaderId: uuid.UUID) -> None:
         self.downloads.downloaderCreated(downloaderId)
-        if App.Preferences.general.isOpenProgressWindowEnabled():
+        if App.Preferences.general.isOpenProgressWindowEnabled() and not App.DownloadManager.isBatchItem(downloaderId):
             self.openDownloadTab(downloaderId)
         App.DownloadManager.get(downloaderId).start()
 
