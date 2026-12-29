@@ -1,5 +1,6 @@
 from Core.Ui import *
 from Services.Messages import Messages
+from Services.BookmarkNotifier import BookmarkNotifier
 from Services.Document import DocumentData, DocumentButtonData
 from Ui.Components.Operators.NavigationBar import NavigationBar
 from Ui.Components.Pages.SearchPage import SearchPage
@@ -64,6 +65,9 @@ class MainWindow(QtWidgets.QMainWindow, WindowGeometryManager):
         self._ui.accountPage.layout().addWidget(self.account)
         self.settings = Ui.Settings(parent=self)
         self.settings.restartRequired.connect(self.restart)
+        self._bookmarkNotifier = BookmarkNotifier(App.TwitchGQL, parent=self)
+        self._bookmarkNotifier.wentLive.connect(self._notifyLiveBookmark)
+        self.settings.bookmarkNotificationsChanged.connect(self._updateBookmarkNotifications)
         self._ui.settingsPage.layout().addWidget(self.settings)
         self.information = InformationPage(self.informationPageObject, parent=self)
         self.information.termsOfServiceAccepted.connect(self._termsOfServiceAccepted)
@@ -115,8 +119,24 @@ class MainWindow(QtWidgets.QMainWindow, WindowGeometryManager):
             file.deleteLater()
 
     def _termsOfServiceAccepted(self) -> None:
+        self._updateBookmarkNotifications()
         self.account.refreshAccount()
         App.Account.updateIntegrityToken()
+
+    def _updateBookmarkNotifications(self) -> None:
+        enabled = (
+            App.Preferences.general.isBookmarkNotificationsEnabled()
+            and App.Updater.status.isOperational()
+            and App.Preferences.setup.getTermsOfServiceAgreement() is not None
+        )
+        self._bookmarkNotifier.setBookmarks(App.Preferences.general.getBookmarks() if enabled else [])
+
+    def _notifyLiveBookmark(self, channel) -> None:
+        App.Instance.notification.toastMessage(
+            title=T("#{channel} is live", channel=channel.displayName),
+            message=channel.stream.title or channel.login,
+            icon=App.Instance.notification.Icons.Information
+        )
 
     def show(self) -> None:
         if self._webViewEnabled:
@@ -130,6 +150,7 @@ class MainWindow(QtWidgets.QMainWindow, WindowGeometryManager):
 
     def statusUpdated(self, isInSetup: bool = False) -> None:
         isOperational = App.Updater.status.isOperational()
+        self._updateBookmarkNotifications()
         allowPageView = not isInSetup
         self.menuBar().setEnabled(isOperational or allowPageView)
         if not isOperational and allowPageView:
@@ -288,6 +309,7 @@ class MainWindow(QtWidgets.QMainWindow, WindowGeometryManager):
         self.shutdown(restart=True)
 
     def shutdown(self, restart: bool = False) -> None:
+        self._bookmarkNotifier.setBookmarks([])
         App.Updater.stopAutoUpdate()
         App.Updater.status.setStatus(App.Updater.status.Types.NONE)
         App.Notifications.clearAll()

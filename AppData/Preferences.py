@@ -50,6 +50,7 @@ class General(Serializable):
         self._notify = True
         self._useSystemTray = False
         self._bookmarks = []
+        self._notifyBookmarks = False
 
     def setOpenProgressWindowEnabled(self, enabled: bool) -> None:
         self._openProgressWindow = enabled
@@ -63,6 +64,9 @@ class General(Serializable):
     def setBookmarks(self, bookmarks: list[str]) -> None:
         self._bookmarks = bookmarks
 
+    def setBookmarkNotificationsEnabled(self, enabled: bool) -> None:
+        self._notifyBookmarks = enabled
+
     def isOpenProgressWindowEnabled(self) -> bool:
         return self._openProgressWindow
 
@@ -74,6 +78,9 @@ class General(Serializable):
 
     def getBookmarks(self) -> list[str]:
         return self._bookmarks
+
+    def isBookmarkNotificationsEnabled(self) -> bool:
+        return self._notifyBookmarks
 
 
 class Templates(Serializable):

@@ -5,6 +5,7 @@ from Ui.Components.Widgets.FileNameTemplateInfo import FileNameTemplateInfo
 
 class Settings(QtWidgets.QWidget):
     restartRequired = QtCore.pyqtSignal()
+    bookmarkNotificationsChanged = QtCore.pyqtSignal()
 
     def __init__(self, parent: QtWidgets.QWidget | None = None):
         super().__init__(parent=parent)
@@ -37,6 +38,7 @@ class Settings(QtWidgets.QWidget):
         self._ui.bookmarkList.model().rowsInserted.connect(self.saveBookmark)
         self._ui.bookmarkList.model().rowsMoved.connect(self.saveBookmark)
         self._ui.bookmarkList.model().rowsRemoved.connect(self.saveBookmark)
+        self._setupBookmarkNotifications()
         self._ui.bookmarkList.currentRowChanged.connect(self.reloadBookmarkArea)
         self._ui.newBookmark.returnPressed.connect(self.tryAddBookmark)
         self._ui.newBookmark.textChanged.connect(self.reloadBookmarkArea)
@@ -105,6 +107,14 @@ class Settings(QtWidgets.QWidget):
     def setClipFilename(self) -> None:
         App.Preferences.templates.setClipFilename(self._ui.clipFilename.text())
 
+    def _setupBookmarkNotifications(self) -> None:
+        self._notifyBookmarks = QtWidgets.QCheckBox(T("#Notify when bookmarked channels go live"), self)
+        self._notifyBookmarks.setToolTip(T("#Periodically check bookmarked channels while the app is running."))
+        self._notifyBookmarks.setChecked(App.Preferences.general.isBookmarkNotificationsEnabled())
+        self._notifyBookmarks.toggled.connect(App.Preferences.general.setBookmarkNotificationsEnabled)
+        self._notifyBookmarks.toggled.connect(self.bookmarkNotificationsChanged)
+        self._ui.bookmarkAreaLayout.addWidget(self._notifyBookmarks)
+
     def reloadBookmarkArea(self) -> None:
         selected = self._ui.bookmarkList.currentRow() != -1
         text = self._ui.newBookmark.text().strip().lower()
@@ -130,6 +140,7 @@ class Settings(QtWidgets.QWidget):
 
     def saveBookmark(self) -> None:
         App.Preferences.general.setBookmarks([self._ui.bookmarkList.item(index).text() for index in range(self._ui.bookmarkList.count())])
+        self.bookmarkNotificationsChanged.emit()
 
     def _updateThemeMode(self) -> None:
         if self._ui.automaticThemeRadioButton.isChecked():
