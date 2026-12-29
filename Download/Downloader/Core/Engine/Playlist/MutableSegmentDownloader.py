@@ -1,5 +1,5 @@
 from ..Config import Config
-from ..File import FileDownloadManager
+from .SegmentDownloader import SegmentFileDownloader
 
 from Core.GlobalExceptions import Exceptions
 from Services.Playlist.Segment import Segment
@@ -7,7 +7,7 @@ from Services.Playlist.Segment import Segment
 from PyQt6 import QtCore, QtNetwork
 
 
-class MutableSegmentDownloader(FileDownloadManager.FileDownloader):
+class MutableSegmentDownloader(SegmentFileDownloader):
     def __init__(self, networkAccessManager: QtNetwork.QNetworkAccessManager, segment: Segment, filePath: str, priority: int = 0, parent: QtCore.QObject | None = None):
         self.segment = segment
         fileName = self.segment.url.fileName()
