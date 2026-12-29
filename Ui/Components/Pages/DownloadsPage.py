@@ -117,9 +117,9 @@ class DownloadsPage(TabManager):
         self._cancelCountdown()
 
     def _canShutDown(self) -> bool:
-        if App.GlobalDownloadManager.isDownloaderRunning():
-            return False
         schedules = App.ScheduledDownloadManager
+        if App.DownloadManager.isDownloaderRunning() or schedules.isDownloaderRunning():
+            return False
         if schedules.isEnabled() and schedules.isBlocked():
             return False
         return not any(item.status.isGeneratingPlayback() for item in schedules.getScheduledDownloads())
