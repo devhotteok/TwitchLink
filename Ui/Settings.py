@@ -57,6 +57,7 @@ class Settings(QtWidgets.QWidget):
         self._ui.searchExternalContent.toggled.connect(App.Preferences.advanced.setSearchExternalContentEnabled)
         self._ui.searchExternalContentInfo.clicked.connect(self.showSearchExternalContentInfo)
         Utils.setIconViewer(self._ui.searchExternalContentInfo, Icons.HELP)
+        self._setupH264Option()
         for translationPack in App.Translator.getTranslationPacks():
             self._ui.language.addItem(translationPack.getDisplayName(), userData=translationPack.getId())
         self._ui.language.setCurrentIndex(self._ui.language.findData(App.Translator.getCurrentTranslationPackId()))
@@ -141,6 +142,14 @@ class Settings(QtWidgets.QWidget):
 
     def showSearchExternalContentInfo(self) -> None:
         Utils.info("information", "#Allow URL Search to retrieve external content.\nYou can download content outside of Twitch.", parent=self)
+
+    def _setupH264Option(self) -> None:
+        option = QtWidgets.QCheckBox(T("#Request H.264 for Twitch streams and videos"), self)
+        option.setToolTip(T("#Limits new playlist requests to H.264. Some qualities may be unavailable. No conversion is performed."))
+        option.setChecked(App.Preferences.advanced.isH264Requested())
+        option.toggled.connect(App.Preferences.advanced.setH264Requested)
+        layout = self._ui.advancedSettingsLayout
+        layout.insertWidget(layout.indexOf(self._ui.searchArea) + 1, option)
 
     def updateLanguage(self) -> None:
         App.Translator.setTranslationPack(self._ui.language.currentData())

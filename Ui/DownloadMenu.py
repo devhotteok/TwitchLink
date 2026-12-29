@@ -63,7 +63,9 @@ class DownloadMenu(QtWidgets.QDialog, WindowGeometryManager):
         self._ui.searchDirectory.clicked.connect(self.askSaveAs)
         self._resolutionOptions = ResolutionOptions(self.downloadInfo.playback.getAllResolutions())
         for resolution in self._resolutionOptions.getDisplayResolutions():
-            self._ui.resolution.addItem(FileNameGenerator.generateResolutionName(resolution))
+            name = FileNameGenerator.generateResolutionName(resolution)
+            codec = resolution.videoCodec
+            self._ui.resolution.addItem(f"{name} [{codec}]" if codec else name)
         self._ui.resolution.setCurrentIndex(self._resolutionOptions.getDisplayResolutionIndex(self.downloadInfo.selectedResolutionIndex))
         self._ui.resolution.currentIndexChanged.connect(self.setResolution)
         if self.downloadInfo.type.isStream():

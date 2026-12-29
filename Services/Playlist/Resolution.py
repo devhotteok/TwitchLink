@@ -8,15 +8,18 @@ import re
 class Resolution(Serializable):
     SERIALIZABLE_INIT_MODEL = False
     SERIALIZABLE_STRICT_MODE = False
+    VIDEO_CODECS = {"avc1": "H.264", "avc3": "H.264", "hev1": "HEVC", "hvc1": "HEVC", "av01": "AV1"}
+    codecs = ""  # Older history entries don't have CODECS.
 
     RESOLUTION_TEXT = re.compile("(\d+)p(\d+(?:\.\d+)?)")
 
-    def __init__(self, name: str, groupId: str, url: QtCore.QUrl, autoSelect: bool = True, default: bool = True):
+    def __init__(self, name: str, groupId: str, url: QtCore.QUrl, autoSelect: bool = True, default: bool = True, codecs: str = ""):
         self.name: str = name
         self.groupId: str = groupId
         self.url: QtCore.QUrl = url
         self.autoSelect: bool = autoSelect
         self.default: bool = default
+        self.codecs = codecs
         self.quality: int | None = None
         self.frameRate: int | None = None
         self._parseResolution()
@@ -37,6 +40,16 @@ class Resolution(Serializable):
 
     def isAudioOnly(self) -> bool:
         return self.groupId == "audio_only"
+
+    @property
+    def videoCodec(self) -> str | None:
+        if self.isAudioOnly():
+            return None
+        for codec in self.codecs.split(","):
+            name = self.VIDEO_CODECS.get(codec.strip().split(".", 1)[0].lower())
+            if name:
+                return name
+        return None
 
     @property
     def displayName(self) -> str:

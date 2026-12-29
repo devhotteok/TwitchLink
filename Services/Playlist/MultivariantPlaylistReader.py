@@ -40,5 +40,6 @@ class MultivariantPlaylistReader(PlaylistTagReader):
             groupId=mediaData.get("GROUP-ID", ""),
             url=url,
             autoSelect=mediaData.get("AUTOSELECT", "") == "YES",
-            default=mediaData.get("DEFAULT", "") == "YES"
+            default=mediaData.get("DEFAULT", "") == "YES",
+            codecs=streamData.get("CODECS", "")
         )
