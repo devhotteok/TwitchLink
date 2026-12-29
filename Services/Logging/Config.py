@@ -5,6 +5,8 @@ import logging
 
 class Config:
     LOG_ROOT = CoreConfig.TEMP_PATH
+    LOG_FILE_MAX_BYTES = 10 * 1024 * 1024
+    LOG_FILE_BACKUPS = 3
 
     TARGET_ROOT = "root"
     TARGET_NOT_ROOT = "not_root"

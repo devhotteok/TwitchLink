@@ -49,14 +49,11 @@ class Logger:
                     ))
             if self.filePath == "":
                 return
-            for handler in Config.FILE_HANDLERS:
-                if self._filterHandler(handler):
-                    self.logger.addHandler(FileHandler(
-                        self.filePath,
-                        minLevel=handler["minLevel"],
-                        maxLevel=handler["maxLevel"],
-                        formatString=handler["formatString"]
-                    ))
+            formats = [handler for handler in Config.FILE_HANDLERS if self._filterHandler(handler)]
+            if formats:
+                self.logger.addHandler(FileHandler(
+                    self.filePath, formats, Config.LOG_FILE_MAX_BYTES, Config.LOG_FILE_BACKUPS
+                ))
 
     def getPath(self) -> str:
         return self.filePath
@@ -98,4 +95,6 @@ class Logger:
             if self.instanceList[self.logger.name] == 0:
                 self.instanceList.pop(self.logger.name)
                 while len(self.logger.handlers) != 0:
-                    self.logger.removeHandler(self.logger.handlers[0])
+                    handler = self.logger.handlers[0]
+                    self.logger.removeHandler(handler)
+                    handler.close()
