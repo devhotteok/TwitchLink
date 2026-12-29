@@ -127,6 +127,26 @@
     "en": "No Results Found.",
     "ko": "검색 결과가 없습니다."
   },
+  "#Watch in VLC": {
+    "en": "Watch in VLC",
+    "ko": "VLC로 보기"
+  },
+  "#Open the local file once {seconds} seconds are recorded.": {
+    "en": "Open the local file once {seconds} seconds are recorded.",
+    "ko": "{seconds}초 이상 녹화되면 로컬 파일을 엽니다."
+  },
+  "#Choose TS output to watch while recording.": {
+    "en": "Choose TS output to watch while recording.",
+    "ko": "녹화 중에 보려면 TS 형식을 선택하세요."
+  },
+  "#VLC was not found. Install VLC to watch while recording.": {
+    "en": "VLC was not found. Install VLC to watch while recording.",
+    "ko": "VLC를 찾을 수 없습니다. 녹화 중에 보려면 VLC를 설치하세요."
+  },
+  "#Could not start VLC. The recording will continue.": {
+    "en": "Could not start VLC. The recording will continue.",
+    "ko": "VLC를 실행할 수 없습니다. 녹화는 계속됩니다."
+  },
   "#Your downloads will be displayed here.": {
     "en": "Your downloads will be displayed here.",
     "ko": "다운로드한 콘텐츠가 이곳에 표시됩니다."
