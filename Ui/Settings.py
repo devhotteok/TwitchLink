@@ -148,10 +148,6 @@ class Settings(QtWidgets.QWidget):
         App.Translator.setTranslationPack(self._ui.language.currentData())
         self.requestRestart()
 
-    def setTimezone(self, timezone: str) -> None:
-        App.Preferences.localization.setTimezone(bytes(timezone, encoding="utf-8"))
-        self.requestRestart()
-
     def _setupDefaultFolders(self) -> None:
         group = QtWidgets.QGroupBox(T("#Default download folders"), self)
         layout = QtWidgets.QGridLayout(group)
@@ -178,18 +174,23 @@ class Settings(QtWidgets.QWidget):
             clear.setEnabled(bool(directory))
 
         def choose() -> None:
-            directory = Utils.askDirectory(history.getUpdatedDirectory(category), parent=self)
+            current = history.getDefaultDirectory(category) or history.getDefaultDirectory() or history.getDirectory()
+            directory = Utils.askDirectory(current, parent=self)
             if directory:
                 update(directory)
 
         update(history.getDefaultDirectory(category))
         browse.clicked.connect(choose)
         clear.clicked.connect(lambda: update(""))
-        row = layout.rowCount()
+        row = layout.rowCount() if layout.count() else 0
         layout.addWidget(QtWidgets.QLabel(T(label), self), row, 0)
         layout.addWidget(field, row, 1)
         layout.addWidget(browse, row, 2)
         layout.addWidget(clear, row, 3)
+
+    def setTimezone(self, timezone: str) -> None:
+        App.Preferences.localization.setTimezone(bytes(timezone, encoding="utf-8"))
+        self.requestRestart()
 
     def setDownloadSpeed(self, speed: int) -> None:
         App.FileDownloadManager.setPoolSize(speed)
