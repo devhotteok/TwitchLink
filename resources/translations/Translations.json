@@ -363,6 +363,38 @@
     "en": "Please note that certain video qualities (such as Source) may not be available immediately after a live broadcast begins.\nIf this option is disabled, it will automatically select and begin downloading the closest available quality.\nIf this option is enabled, it will wait until the selected quality is available.\n(Please be aware that if the selected quality continues to be unavailable, the download will not proceed.)",
     "ko": "생방송이 시작된 후 일정 시간 동안 일부 화질(원본 화질 등)이 제공되지 않을 수 있습니다.\n이 옵션이 해제된 경우 자동으로 가장 비슷한 다른 화질을 선택하여 다운로드를 시작합니다.\n이 옵션이 활성화된 경우 선택한 화질이 제공될 때까지 대기합니다.\n(선택한 화질이 계속 제공되지 않는다면 다운로드가 진행되지 않습니다.)"
   },
+  "#Schedule backup": {
+    "en": "Backup",
+    "ko": "백업"
+  },
+  "#Export schedules": {
+    "en": "Export schedules…",
+    "ko": "예약 내보내기…"
+  },
+  "#Import schedules": {
+    "en": "Import schedules…",
+    "ko": "예약 가져오기…"
+  },
+  "#Unable to save schedule backup": {
+    "en": "Could not save the schedule backup.",
+    "ko": "예약 백업을 저장할 수 없습니다."
+  },
+  "#Unable to load schedule backup": {
+    "en": "Could not read this schedule backup. Check the file and its format. No schedules were added.",
+    "ko": "예약 백업을 읽을 수 없습니다. 파일과 형식을 확인하세요. 추가된 예약이 없습니다."
+  },
+  "#No new schedules": {
+    "en": "No new schedules to import. Existing channels were skipped.",
+    "ko": "가져올 새 예약이 없습니다. 기존 채널은 건너뛰었습니다."
+  },
+  "#Import schedule backup": {
+    "en": "Import {count} schedule(s) with their saved download folders? Existing channels will be skipped. Only import backups you trust.",
+    "ko": "저장된 다운로드 폴더와 함께 예약 {count}개를 가져올까요? 기존 채널은 건너뜁니다. 신뢰할 수 있는 백업만 가져오세요."
+  },
+  "#Imported downloads may start immediately": {
+    "en": "Scheduling is on. Enabled downloads may start immediately.",
+    "ko": "예약 다운로드가 켜져 있습니다. 활성화된 다운로드가 즉시 시작될 수 있습니다."
+  },
   "#Unable to start scheduled download for channel {channel}.": {
     "en": "Unable to start scheduled download for channel {channel}.",
     "ko": "{channel} 채널의 예약 다운로드를 시작할 수 없습니다."
