@@ -495,6 +495,18 @@
     "en": "You have downloaded a total of {totalFiles}({totalSize}) videos so far.\nPlease become a patron of {appName} for better functionality and service.",
     "ko": "지금까지 총 {totalFiles}개({totalSize})의 영상을 다운로드하셨습니다.\n더 나은 기능과 서비스를 위해 {appName}의 발전에 기여해 주세요."
   },
+  "#Notify when bookmarked channels go live": {
+    "en": "Notify when bookmarked channels go live",
+    "ko": "즐겨찾기 채널의 방송 시작 알림 받기"
+  },
+  "#Periodically check bookmarked channels while the app is running.": {
+    "en": "Periodically check bookmarked channels while the app is running.",
+    "ko": "앱이 실행 중일 때 즐겨찾기 채널의 방송 상태를 주기적으로 확인합니다."
+  },
+  "#{channel} is live": {
+    "en": "{channel} is live",
+    "ko": "{channel}님이 방송을 시작했습니다"
+  },
   "#Drag to change order.": {
     "en": "Drag to change order.",
     "ko": "드래그하여 순서를 변경합니다."
