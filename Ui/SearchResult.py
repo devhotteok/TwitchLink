@@ -46,6 +46,10 @@ class SearchResult(QtWidgets.QWidget):
         self._ui.videoArea.setStyleSheet("#videoArea {background-color: transparent;}")
         self._ui.videoArea.verticalScrollBar().valueChanged.connect(self.searchMoreVideos)
         self._widgetListViewer = PartnerContentInFeedWidgetListViewer(self._ui.videoArea, responsive=False, parent=self)
+        self.searchResult = None
+        self._clipCursors = [""]
+        self._pendingClipCursors = None
+        self._setupClipPager()
         self.setup()
 
     def _setupThemeStyle(self) -> None:
@@ -53,6 +57,7 @@ class SearchResult(QtWidgets.QWidget):
 
     def setLoading(self, loading: bool, showErrorMessage: bool = False) -> None:
         self._loading = loading
+        self._updateClipPager()
         if self.isLoading():
             self._ui.searchType.setEnabled(False)
             self._ui.sortOrFilter.setEnabled(False)
@@ -171,23 +176,75 @@ class SearchResult(QtWidgets.QWidget):
         self._ui.channelVideosLabel.setText(T("#{channel}'s {searchType}", channel=self.channel.displayName, searchType=T(self.SEARCH_TYPES[self._ui.searchType.currentIndex()][0])))
         self.searchVideos()
 
+    def _setupClipPager(self) -> None:
+        self._clipPager = QtWidgets.QWidget(self)
+        layout = QtWidgets.QHBoxLayout(self._clipPager)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self._previousClips = QtWidgets.QPushButton(T("#Previous page"), self._clipPager)
+        self._nextClips = QtWidgets.QPushButton(T("#Next page"), self._clipPager)
+        self._clipPageLabel = QtWidgets.QLabel(self._clipPager)
+        layout.addStretch()
+        layout.addWidget(self._previousClips)
+        layout.addWidget(self._clipPageLabel)
+        layout.addWidget(self._nextClips)
+        layout.addStretch()
+        self._ui.videoLayout.addWidget(self._clipPager)
+        self._previousClips.clicked.connect(self._previousClipPage)
+        self._nextClips.clicked.connect(self._nextClipPage)
+
+    def _previousClipPage(self) -> None:
+        self._loadClipPage(self._clipCursors[:-1])
+
+    def _nextClipPage(self) -> None:
+        self._loadClipPage([*self._clipCursors, self.searchResult.cursor])
+
+    def _isClipSearch(self) -> bool:
+        return type(self.data) == TwitchGQLModels.Channel and self.SEARCH_TYPES[self._ui.searchType.currentIndex()][0] == "clips"
+
+    def _updateClipPager(self) -> None:
+        showPager = self._isClipSearch()
+        self._clipPager.setVisible(showPager)
+        if not showPager:
+            return
+        result = self.searchResult
+        canAdvance = result is not None and result.hasNextPage and result.cursor and result.cursor not in self._clipCursors
+        self._clipPageLabel.setText(T("#Page {number}", number=len(self._clipCursors)))
+        self._previousClips.setEnabled(not self.isLoading() and len(self._clipCursors) > 1)
+        self._nextClips.setEnabled(not self.isLoading() and bool(canAdvance))
+
+    def _loadClipPage(self, cursors: list[str]) -> None:
+        # Only commit navigation once the request succeeds. A network failure
+        # leaves the current cards and both navigation directions available.
+        self._pendingClipCursors = cursors
+        self.setLoading(True)
+        clipFilter = self.FILTER_LIST[self._ui.sortOrFilter.currentIndex()][1]
+        response = App.TwitchGQL.getChannelClips(channel=self.channel.login, filter=clipFilter, cursor=cursors[-1])
+        response.finished.connect(self._processSearchResult)
+
     def refreshVideoList(self) -> None:
         self.searchVideos()
 
     def searchVideos(self, cursor: str = "") -> None:
         if cursor == "":
+            self.searchResult = None
+            self._clipCursors = [""]
             self.clearVideoList()
-        self.setLoading(True)
-        if self.SEARCH_TYPES[self._ui.searchType.currentIndex()][0] == "clips":
-            filter = self.FILTER_LIST[self._ui.sortOrFilter.currentIndex()][1]
-            App.TwitchGQL.getChannelClips(channel=self.channel.login, filter=filter, cursor=cursor).finished.connect(self._processSearchResult)
+        if self._isClipSearch():
+            self._loadClipPage([cursor])
         else:
+            self.setLoading(True)
             videoType = self.SEARCH_TYPES[self._ui.searchType.currentIndex()][1]
             sort = self.SORT_LIST[self._ui.sortOrFilter.currentIndex()][1]
             App.TwitchGQL.getChannelVideos(channel=self.channel.login, videoType=videoType, sort=sort, cursor=cursor).finished.connect(self._processSearchResult)
 
     def _processSearchResult(self, response: TwitchGQLAPI.TwitchGQLResponse) -> None:
+        clipCursors = self._pendingClipCursors
+        self._pendingClipCursors = None
         if response.getError() == None:
+            if clipCursors is not None:
+                self._clipCursors = clipCursors
+                self.clearVideoList()
+                self._ui.videoArea.scrollToTop()
             self.searchResult = response.getData()
             self.addVideos(self.searchResult.data)
             self.setLoading(False)
@@ -201,7 +258,7 @@ class SearchResult(QtWidgets.QWidget):
                 Utils.info(*Messages.INFO.NETWORK_ERROR, parent=self)
 
     def searchMoreVideos(self, value: int) -> None:
-        if type(self.data) != TwitchGQLModels.Channel:
+        if type(self.data) != TwitchGQLModels.Channel or self._isClipSearch() or self.searchResult is None:
             return
         if self.isLoading():
             return

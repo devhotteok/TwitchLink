@@ -307,6 +307,18 @@
     "en": "{channel}'s channel",
     "ko": "{channel}님의 채널"
   },
+  "#Previous page": {
+    "en": "Previous",
+    "ko": "이전"
+  },
+  "#Next page": {
+    "en": "Next",
+    "ko": "다음"
+  },
+  "#Page {number}": {
+    "en": "Page {number}",
+    "ko": "{number}페이지"
+  },
   "#{channel}'s {searchType}": {
     "en": "{channel}'s {searchType}",
     "ko": "{channel}님의 {searchType}"
