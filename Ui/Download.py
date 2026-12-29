@@ -11,11 +11,13 @@ from Download import ScheduledDownloadPreset
 from Ui.Components.Widgets.UpdateTrackInfoDisplay import UpdateTrackInfoDisplay
 from Ui.Components.Widgets.RetryDownloadButton import RetryDownloadButton
 
+import os
 import uuid
 
 
 class Download(QtWidgets.QWidget):
     accountPageShowRequested = QtCore.pyqtSignal()
+    VLC_BUFFER_MS = 15000
 
     def __init__(self, downloaderId: uuid.UUID, parent: QtWidgets.QWidget | None = None):
         super().__init__(parent=parent)
@@ -37,6 +39,9 @@ class Download(QtWidgets.QWidget):
         Utils.setIconViewer(self._ui.openFolderButton, Icons.FOLDER)
         self._ui.openFileButton.clicked.connect(self.openFile)
         Utils.setIconViewer(self._ui.openFileButton, Icons.FILE)
+        self._watchInVLC = QtWidgets.QCheckBox(T("#Watch in VLC"), self)
+        self._ui.buttonAreaLayout.insertWidget(0, self._watchInVLC)
+        self._watchInVLC.clicked.connect(self._tryOpenRecording)
         self._downloader: StreamDownloader | VideoDownloader | ClipDownloader | None = None
         self._exception: Exception | None = None
         self.connectDownloader(App.DownloadManager.get(downloaderId))
@@ -62,7 +67,15 @@ class Download(QtWidgets.QWidget):
         self._ui.retryButton.hide()
         self._ui.openFileButton.hide()
         self._ui.cancelButton.show()
+        self._watchInVLC.hide()
         if isinstance(self._downloader, StreamDownloader):
+            isTS = self._downloader.downloadInfo.fileFormat.lower() == "ts"
+            self._watchInVLC.setEnabled(isTS)
+            if isTS:
+                self._watchInVLC.setToolTip(T("#Open the local file once {seconds} seconds are recorded.", seconds=self.VLC_BUFFER_MS // 1000))
+            else:
+                self._watchInVLC.setToolTip(T("#Choose TS output to watch while recording."))
+            self._watchInVLC.show()
             self._ui.pauseButton.hide()
             self._ui.cancelButton.setText(T("stop"))
         elif isinstance(self._downloader, VideoDownloader):
@@ -98,6 +111,8 @@ class Download(QtWidgets.QWidget):
             self._ui.pauseButton.hide()
             self._ui.cancelButton.hide()
             self._ui.openFileButton.hide()
+            self._watchInVLC.setChecked(False)
+            self._watchInVLC.hide()
             self._downloader = None
 
     def _updateStatus(self) -> None:
@@ -127,6 +142,7 @@ class Download(QtWidgets.QWidget):
             self.showProgress(0)
         elif isinstance(self._downloader, StreamDownloader):
             self.showProgress(None)
+            self._tryOpenRecording()
         elif isinstance(self._downloader, VideoDownloader):
             if self._downloader.status.isDownloading() and not self._downloader.status.pauseState.isTrue():
                 if self._downloader.downloadInfo.isUpdateTrackEnabled() and self._downloader.status.getWaitingCount() != -1:
@@ -171,6 +187,8 @@ class Download(QtWidgets.QWidget):
             self._ui.missingInfo.show()
 
     def _downloadFinishHandler(self) -> None:
+        self._watchInVLC.setChecked(False)
+        self._watchInVLC.hide()
         if self._downloader.status.terminateState.isTrue():
             if isinstance(self._downloader.status.getError(), Exceptions.AbortRequested):
                 if isinstance(self._downloader, StreamDownloader):
@@ -294,6 +312,39 @@ class Download(QtWidgets.QWidget):
             self._downloader.cancel()
             if self._downloader.status.terminateState.isFalse():
                 Utils.info(*Messages.INFO.ACTION_PERFORM_ERROR, parent=self)
+
+    @staticmethod
+    def _findVLC() -> str:
+        locations = [
+            os.path.join(os.environ[name], "VideoLAN", "VLC")
+            for name in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432") if os.environ.get(name)
+        ]
+        if os.name == "nt":
+            return QtCore.QStandardPaths.findExecutable("vlc.exe", locations) or QtCore.QStandardPaths.findExecutable("vlc.exe")
+        bundles = ["/Applications/VLC.app/Contents/MacOS", os.path.expanduser("~/Applications/VLC.app/Contents/MacOS")]
+        return QtCore.QStandardPaths.findExecutable("VLC", bundles) or QtCore.QStandardPaths.findExecutable("vlc")
+
+    def _tryOpenRecording(self) -> None:
+        if not self._watchInVLC.isChecked():
+            return
+        stream = self._downloader
+        if not isinstance(stream, StreamDownloader) or stream.isFinished() or not stream.status.terminateState.isFalse():
+            return
+        # Give VLC room to read ahead without immediately reaching EOF.
+        if stream.progress.milliseconds < self.VLC_BUFFER_MS:
+            return
+        recording = QtCore.QFileInfo(stream.downloadInfo.getAbsoluteFileName())
+        if not recording.isFile() or recording.size() == 0:
+            return
+        self._watchInVLC.setChecked(False)
+        player = self._findVLC()
+        if not player:
+            Utils.info("information", "#VLC was not found. Install VLC to watch while recording.", parent=self)
+            return
+        path = QtCore.QDir.toNativeSeparators(recording.absoluteFilePath())
+        started, _ = QtCore.QProcess.startDetached(player, [path])
+        if not started:
+            Utils.info("error", "#Could not start VLC. The recording will continue.", parent=self)
 
     def openFolder(self) -> None:
         if not Utils.openFolder(self._downloader.downloadInfo.directory):
