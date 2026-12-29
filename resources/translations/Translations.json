@@ -71,6 +71,10 @@
     "en": "{appName} will shut down soon.",
     "ko": "{appName}이(가) 곧 종료됩니다."
   },
+  "#After a scheduled recording and all active downloads finish. Future streams are not included.": {
+    "en": "After a scheduled recording and all active downloads finish.\nFuture streams are not included.",
+    "ko": "예약 녹화와 진행 중인 다운로드가 모두 끝나면 실행합니다.\n이후 시작하는 방송은 기다리지 않습니다."
+  },
   "#System will shut down soon.": {
     "en": "System will shut down soon.",
     "ko": "시스템이 곧 종료됩니다"
