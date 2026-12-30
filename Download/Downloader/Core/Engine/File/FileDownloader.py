@@ -9,6 +9,7 @@ class FileDownloader(QtCore.QObject):
     progressChanged = QtCore.pyqtSignal(object, object)
     errorOccurred = QtCore.pyqtSignal(object)
     finished = QtCore.pyqtSignal(object)
+    retryScheduled = QtCore.pyqtSignal(object, int)
     _startRequested = QtCore.pyqtSignal()
     _abortRequested = QtCore.pyqtSignal(object)
     _retryRequired = QtCore.pyqtSignal(object)
@@ -29,6 +30,7 @@ class FileDownloader(QtCore.QObject):
         self._error: Exceptions.AbortRequested | Exceptions.FileSystemError | Exceptions.NetworkError | None = None
         self._retryScheduled: bool = False
         self._retryCount = 0
+        self._retryLimit = Config.FILE_REQUEST_MAX_RETRY_COUNT
         self._finished = False
         self._retryTimer = QtCore.QTimer(parent=self)
         self._retryTimer.setSingleShot(True)
@@ -37,7 +39,24 @@ class FileDownloader(QtCore.QObject):
         self._abortRequested.connect(self._abortHandler)
 
     def getPriority(self) -> int:
-        return self._priority * (Config.FILE_REQUEST_MAX_RETRY_COUNT + 1) + self._retryCount
+        # Repeated failures must not outrank higher-priority downloads.
+        bonus = min(self._retryCount, Config.FILE_REQUEST_MAX_RETRY_COUNT)
+        return self._priority * (Config.FILE_REQUEST_MAX_RETRY_COUNT + 1) + bonus
+
+    def setRetryLimit(self, limit: int) -> None:
+        self._retryLimit = limit
+
+    def _canRetry(self) -> bool:
+        return self._retryLimit == -1 or self._retryCount < self._retryLimit
+
+    def _scheduleRetry(self) -> None:
+        self._retryCount += 1
+        self._retryScheduled = True
+        self._error = None
+        self._retryRequired.emit(self)
+        delay = min(self._retryCount * Config.FILE_REQUEST_RETRY_INTERVAL, Config.FILE_REQUEST_MAX_RETRY_INTERVAL)
+        self._retryTimer.start(delay)
+        self.retryScheduled.emit(self, self._retryCount)
 
     def start(self) -> None:
         self._startRequested.emit()
@@ -93,12 +112,8 @@ class FileDownloader(QtCore.QObject):
             self._reply.abort()
         if self._retryTimer.isActive():
             self._retryTimer.stop()
-        if isinstance(exception, Exceptions.NetworkError) and self._retryCount < Config.FILE_REQUEST_MAX_RETRY_COUNT:
-            self._retryCount += 1
-            self._retryScheduled = True
-            self._error = None
-            self._retryRequired.emit(self)
-            self._retryTimer.start(self._retryCount * Config.FILE_REQUEST_RETRY_INTERVAL)
+        if isinstance(exception, Exceptions.NetworkError) and self._canRetry():
+            self._scheduleRetry()
         else:
             self.errorOccurred.emit(self)
             self._setFinished()

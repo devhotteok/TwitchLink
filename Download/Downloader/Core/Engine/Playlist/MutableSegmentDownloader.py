@@ -33,7 +33,11 @@ class MutableSegmentDownloader(FileDownloadManager.FileDownloader):
         self._muted = False
 
     def getPriority(self) -> int:
-        return super().getPriority() + 1 if self._unmuted or self._muted else 0
+        if not (self._unmuted or self._muted):
+            return 0
+        # The fallback bonus must stay in the same priority band as a timed retry.
+        bonus = 1 if self._retryCount < Config.FILE_REQUEST_MAX_RETRY_COUNT else 0
+        return super().getPriority() + bonus
 
     def _raiseException(self, exception: Exceptions.AbortRequested | Exceptions.FileSystemError | Exceptions.NetworkError) -> None:
         if self._error != None:
@@ -55,15 +59,11 @@ class MutableSegmentDownloader(FileDownloadManager.FileDownloader):
             self._request.setUrl(self.url)
             self._retryRequired.emit(self)
             self._retryTimerTimeout()
-        elif isinstance(exception, Exceptions.NetworkError) and self._retryCount < Config.FILE_REQUEST_MAX_RETRY_COUNT:
+        elif isinstance(exception, Exceptions.NetworkError) and self._canRetry():
             self._unmuted = False
             self._muted = False
-            self._retryCount += 1
-            self._retryScheduled = True
-            self._error = None
             self._request.setUrl(self._originalUrl)
-            self._retryRequired.emit(self)
-            self._retryTimer.start(self._retryCount * Config.FILE_REQUEST_RETRY_INTERVAL)
+            self._scheduleRetry()
         else:
             self.errorOccurred.emit(self)
             self._setFinished()
