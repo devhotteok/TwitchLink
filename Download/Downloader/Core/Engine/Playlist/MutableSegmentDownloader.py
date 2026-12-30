@@ -1,3 +1,4 @@
+from ..Config import Config
 from ..File import FileDownloadManager
 
 from Core.GlobalExceptions import Exceptions
@@ -32,7 +33,11 @@ class MutableSegmentDownloader(FileDownloadManager.FileDownloader):
         self._muted = False
 
     def getPriority(self) -> int:
-        return super().getPriority() + 1 if self._unmuted or self._muted else 0
+        if not (self._unmuted or self._muted):
+            return 0
+        # The fallback bonus must stay in the same priority band as a timed retry.
+        bonus = 1 if self._retryCount < Config.FILE_REQUEST_MAX_RETRY_COUNT else 0
+        return super().getPriority() + bonus
 
     def _raiseException(self, exception: Exceptions.AbortRequested | Exceptions.FileSystemError | Exceptions.NetworkError) -> None:
         if self._error != None:

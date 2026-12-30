@@ -24,6 +24,7 @@ class SegmentRetriesTest(unittest.TestCase):
         downloader._raiseException(Exceptions.NetworkError(reply))
 
     def test_limit_counts_additional_rounds(self):
+        higher = SegmentDownloader(None, self.segment, "", priority=1)
         for kind in (SegmentDownloader, MutableSegmentDownloader):
             for limit in (0, 1, 5):
                 with self.subTest(kind=kind, limit=limit):
@@ -34,8 +35,9 @@ class SegmentRetriesTest(unittest.TestCase):
                     for attempt in range(limit + 1):
                         if kind is MutableSegmentDownloader:
                             # Existing per-round URL fallbacks are not timed retries.
-                            self.failure(downloader)
-                            self.failure(downloader)
+                            for _ in range(2):
+                                self.failure(downloader)
+                                self.assertLess(downloader.getPriority(), higher.getPriority())
                             self.assertEqual(len(retries), attempt)
                         self.failure(downloader)
                         if attempt < limit:
